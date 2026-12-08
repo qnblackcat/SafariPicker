@@ -1,0 +1,12 @@
+#!/bin/sh
+case "$1" in
+	remove|purge)
+		killall MobileSafari 2>/dev/null
+		# Debug builds log into Safari's data container. roothide reaches the real
+		# file system through /rootfs, rootless uses the path as is
+		for root in "" /rootfs; do
+			rm -f "$root"/var/mobile/Containers/Data/Application/*/tmp/SafariPicker.log
+		done
+		;;
+esac
+exit 0
