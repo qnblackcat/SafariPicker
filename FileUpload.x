@@ -51,7 +51,8 @@ static NSURL *SAPUploadDirectory(void)
 
 // WebKit hands the chosen paths to the web content and networking processes. Copying into
 // Safari's tmp directory (as WebKit does for Files app picks) keeps them readable there.
-static NSArray<NSURL *> *SAPCopyForUpload(NSArray<NSURL *> *fileURLs)
+// Returns nil if any file could not be copied; the other processes can't read the original path
+static NSArray<NSURL *> *SAPCopyForUpload(NSArray<NSURL *> *fileURLs, NSString **failureMessage)
 {
 	NSFileManager *fileManager = [NSFileManager defaultManager];
 	NSMutableArray<NSURL *> *uploadURLs = [NSMutableArray arrayWithCapacity:fileURLs.count];
@@ -69,8 +70,9 @@ static NSArray<NSURL *> *SAPCopyForUpload(NSArray<NSURL *> *fileURLs)
 		}
 		else
 		{
-			SAPLog(@"Copy of %@ failed (%@), passing the original path", fileURL.path, error);
-			[uploadURLs addObject:fileURL];
+			SAPLog(@"Copy of %@ failed: %@", fileURL.path, error);
+			*failureMessage = [NSString stringWithFormat:@"%@\n%@", fileURL.lastPathComponent, error.localizedDescription];
+			return nil;
 		}
 	}
 
@@ -205,8 +207,10 @@ static NSArray<NSURL *> *SAPCopyForUpload(NSArray<NSURL *> *fileURLs)
 		accessError:accessError
 		completion:^(NSArray<NSURL *> *fileURLs)
 	{
-		[weakNavigationController dismissViewControllerAnimated:YES completion:nil];
-		[panel sap_chooseLocalFiles:fileURLs];
+		// Continue once the picker is gone, so an error alert can be presented
+		[weakNavigationController dismissViewControllerAnimated:YES completion:^{
+			[panel sap_chooseLocalFiles:fileURLs];
+		}];
 	}];
 	weakNavigationController = navigationController;
 
@@ -225,12 +229,25 @@ static NSArray<NSURL *> *SAPCopyForUpload(NSArray<NSURL *> *fileURLs)
 	}
 
 	dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-		NSArray<NSURL *> *uploadURLs = SAPCopyForUpload(fileURLs);
+		NSString *failureMessage;
+		NSArray<NSURL *> *uploadURLs = SAPCopyForUpload(fileURLs, &failureMessage);
 
 		dispatch_async(dispatch_get_main_queue(), ^{
 			if(self.sap_finished)
 			{
-				SAPLog(@"Upload panel already finished, dropping %lu file(s)", (unsigned long)uploadURLs.count);
+				SAPLog(@"Upload panel already finished, dropping %lu file(s)", (unsigned long)fileURLs.count);
+				return;
+			}
+
+			if(!uploadURLs)
+			{
+				UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Could Not Upload"
+					message:failureMessage preferredStyle:UIAlertControllerStyleAlert];
+				[alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action)
+				{
+					[self _cancel];
+				}]];
+				[self _presentFullscreenViewController:alert animated:YES];
 				return;
 			}
 
