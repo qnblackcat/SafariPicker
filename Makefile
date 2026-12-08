@@ -1,21 +1,19 @@
 TARGET := iphone:clang:16.5:15.0
 ARCHS = arm64 arm64e
-
 INSTALL_TARGET_PROCESSES = MobileSafari
-
-DIAGNOSTICS ?= 0
-
-# make package SCHEME=roothide|rootless (default roothide)
-export THEOS_PACKAGE_SCHEME := $(or $(SCHEME),roothide)
 
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = SafariPicker
 
-SafariPicker_FILES = LinkMenu.x ShareFind.x FileUpload.x SAPFilePickerViewController.m SAPDiagnostics.m SAPSandbox.m SAPPrefs.m
-SafariPicker_CFLAGS = -fobjc-arc -Ivendor/libsandy -DSAP_DIAGNOSTICS=$(DIAGNOSTICS)
+SafariPicker_FILES = $(wildcard *.x) $(wildcard *.m)
+SafariPicker_CFLAGS = -fobjc-arc -Ivendor/libsandy
 SafariPicker_LDFLAGS = -Lvendor/libsandy/$(THEOS_PACKAGE_SCHEME) -lsandy
 SafariPicker_FRAMEWORKS = UIKit UniformTypeIdentifiers
+
+ifeq ($(SAFARIPICKER_DEBUG),1)
+SafariPicker_CFLAGS += -DSAP_DIAGNOSTICS=1
+endif
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 
