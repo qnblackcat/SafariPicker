@@ -123,6 +123,8 @@ static NSArray<UIMenuElement *> *SAPMergeOpenActions(NSArray<UIMenuElement *> *f
 
 			SAPPinOpenLinksValue((UIAction *)a, NO);
 			SAPPinOpenLinksValue((UIAction *)b, YES);
+			// Safari gives both variants the same icon
+			((UIAction *)b).image = [UIImage systemImageNamed:@"plus.square.dashed"];
 
 			NSMutableArray *merged = [fg mutableCopy];
 			[merged insertObject:b atIndex:i + 1];
@@ -245,7 +247,7 @@ static UIAction *SAPOppositeModeAction(_SFLinkPreviewHelper *helper)
 	__weak BrowserController *weakBrowserController = browserController;
 	NSString *title = privateBrowsing ? @"Open in Normal Mode" : @"Open in Private Mode";
 	return [UIAction actionWithTitle:title
-		image:[UIImage systemImageNamed:@"arrow.uturn.right.square"]
+		image:[UIImage systemImageNamed:privateBrowsing ? @"arrow.uturn.right.square" : @"eye.slash"]
 		identifier:@"com.qn.safaripicker.opposite-mode"
 		handler:^(__kindof UIAction *action)
 	{
