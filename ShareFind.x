@@ -26,9 +26,9 @@
 @end
 
 // UIKit default is 0.5s; anything much shorter starts eating normal taps.
-static const NSTimeInterval kSAPSharePressDuration = 0.3;
-// Roughly how long Find takes to appear; raise it if the haptic still fires early.
-static const NSTimeInterval kSAPShareHapticDelay = 0.25;
+static const NSTimeInterval kSAPSharePressDuration = 0.2;
+// 0 taps as soon as the press is recognized; about 0.25 taps once Find has slid in.
+static const NSTimeInterval kSAPShareHapticDelay = 0.15;
 
 // Safari tags each toolbar button with a non-localized accessibilityIdentifier
 // ("BackButton", "ShareButton", ...). All items share the same action
@@ -56,10 +56,13 @@ static void SAPTapAfterFindAppears(void)
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch
 {
-	if(SAPPrefBool(kSAPPrefShareFind))
+	// A reused button that is no longer Share keeps its own menu and taps
+	if(!SAPIsShareButton(gestureRecognizer.view) || !SAPPrefBool(kSAPPrefShareFind))
 	{
-		[(_UIButtonBarButton *)gestureRecognizer.view setContextMenuEnabled:NO];
+		return NO;
 	}
+
+	[(_UIButtonBarButton *)gestureRecognizer.view setContextMenuEnabled:NO];
 	return YES;
 }
 
@@ -143,13 +146,18 @@ static void SAPApplyShareFind(_UIButtonBarButton *button)
 		return;
 	}
 
-	if(@available(iOS 16, *))
+	if([controller respondsToSelector:@selector(find:)])
 	{
 		[(BrowserController *)controller find:nil];
 	}
-	else
+	else if([controller respondsToSelector:@selector(findKeyPressed)])
 	{
 		[(BrowserController *)controller findKeyPressed];
+	}
+	else
+	{
+		SAPLog(@"%@ has no find: / findKeyPressed", [controller class]);
+		return;
 	}
 	SAPTapAfterFindAppears();
 }
