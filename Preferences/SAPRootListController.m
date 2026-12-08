@@ -227,12 +227,29 @@ extern char **environ;
 	}
 }
 
-#pragma mark Other
+#pragma mark Info
+
+- (NSString *)tweakVersion:(PSSpecifier *)specifier
+{
+	return @SAP_VERSION;
+}
+
+- (void)openURLString:(NSString *)string
+{
+	[[UIApplication sharedApplication] openURL:[NSURL URLWithString:string] options:@{} completionHandler:nil];
+}
 
 - (void)openSourceCode
 {
-	[[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"https://github.com/qnblackcat/SafariPicker"] options:@{} completionHandler:nil];
+	[self openURLString:@"https://github.com/qnblackcat/SafariPicker"];
 }
+
+- (void)openTwitter
+{
+	[self openURLString:@"https://x.com/t70438299"];
+}
+
+#pragma mark Other
 
 - (void)showMessage:(NSString *)message
 {
