@@ -1,11 +1,27 @@
 // Dumps the private selectors this tweak relies on, so a failing feature on a new
 // iOS version can be fixed from a log instead of a class-dump.
-// Read with: oslog | grep SafariPicker   (or Console.app on a Mac)
+// Written to tmp/SafariPicker.log in Safari's data container
 
 #import "SAPDiagnostics.h"
 #import <objc/runtime.h>
 
 #if SAP_DIAGNOSTICS
+
+void SAPLogToFile(NSString *format, ...)
+{
+	va_list arguments;
+	va_start(arguments, format);
+	NSString *message = [[NSString alloc] initWithFormat:format arguments:arguments];
+	va_end(arguments);
+
+	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"SafariPicker.log"];
+	FILE *file = fopen(path.fileSystemRepresentation, "a");
+	if(file)
+	{
+		fprintf(file, "%s %s\n", [NSDate date].description.UTF8String, message.UTF8String);
+		fclose(file);
+	}
+}
 
 static void SAPDumpMethods(NSString *className, NSArray<NSString *> *keywords)
 {
