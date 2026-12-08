@@ -18,15 +18,22 @@ Extra link menu options and upload-any-file for Safari, based on parts of [Safar
 
 ## Build
 
-Needs [roothide Theos](https://github.com/roothide/theos)
+<details>
+<summary>Build instructions</summary>
 
-```bash
+Build with Theos (roothide fork).
+
+```sh
 make package FINALPACKAGE=1 SCHEME=rootless   #rootless
 make package FINALPACKAGE=1 SCHEME=roothide   #roothide
 ```
 
-Add `DIAGNOSTICS=1` for a debug build that logs to `oslog | grep SafariPicker`.
+Add `SAFARIPICKER_DEBUG=1` for a debug build that logs to `tmp/SafariPicker.log` in Safari's data container.
+
+</details>
 
 ## License
 
-GPLv3, see [LICENSE.md](LICENSE.md). Parts based on SafariPlus and the libSandy header are MIT licensed by Lars Fröder (opa334).
+SafariPicker is licensed under the GNU General Public License, version 3 only. See [LICENSE](LICENSE). Parts based on SafariPlus and the libSandy header are MIT licensed by Lars Fröder (opa334).
+
+© 2026 Qn (Đạt Nguyễn)
