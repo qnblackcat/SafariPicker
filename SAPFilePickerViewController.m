@@ -197,18 +197,22 @@ static SAPSortMode SAPCurrentSortMode(void)
 
 // Safari's Downloads folder (On My iPhone > Downloads). It sits in an app group container whose
 // UUID is different on every device, so it is looked up by group identifier instead of stored
+// The result is cached, including "not found": every folder row asks for it. Pages clear the
+// cache when they appear, so a folder created or granted later is still picked up
+static NSString *sapDownloadsPath;
+static BOOL sapDownloadsLookedUp;
+
 static NSString *SAPSafariDownloadsPath(void)
 {
-	// Only a found path is kept: a scan before libSandy granted access finds nothing, and must be retried
-	static NSString *downloadsPath;
+	if(sapDownloadsLookedUp)
+	{
+		return sapDownloadsPath;
+	}
+	sapDownloadsLookedUp = YES;
+	sapDownloadsPath = nil;
+
 	NSFileManager *fileManager = [NSFileManager defaultManager];
 	BOOL isDirectory = NO;
-	if(downloadsPath && [fileManager fileExistsAtPath:downloadsPath isDirectory:&isDirectory] && isDirectory)
-	{
-		return downloadsPath;
-	}
-	downloadsPath = nil;
-
 	NSString *groupsPath = @"/var/mobile/Containers/Shared/AppGroup";
 	for(NSString *uuid in [fileManager contentsOfDirectoryAtPath:groupsPath error:nil])
 	{
@@ -222,12 +226,12 @@ static NSString *SAPSafariDownloadsPath(void)
 		NSString *path = [containerPath stringByAppendingPathComponent:@"File Provider Storage/Downloads"];
 		if([fileManager fileExistsAtPath:path isDirectory:&isDirectory] && isDirectory)
 		{
-			downloadsPath = path;
+			sapDownloadsPath = path;
 		}
 		break;
 	}
-	SAPLog(@"Safari Downloads folder: %@", downloadsPath);
-	return downloadsPath;
+	SAPLog(@"Safari Downloads folder: %@", sapDownloadsPath);
+	return sapDownloadsPath;
 }
 
 static NSString *const kSAPHideDownloadsFavoriteKey = @"HideDownloadsFavorite";
@@ -509,6 +513,8 @@ static NSString *SAPKindOfEntry(SAPFileEntry *entry)
 - (void)viewWillAppear:(BOOL)animated
 {
 	[super viewWillAppear:animated];
+
+	sapDownloadsLookedUp = NO;
 
 	// Selection and favorites may have changed in a pushed folder
 	[self.navigationController setToolbarHidden:!self.session.allowsMultipleSelection animated:animated];
